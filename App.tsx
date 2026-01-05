@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Printer, Cpu, Battery, Monitor, HardDrive, Network, Settings, Gamepad2, ShieldCheck, Router, BookOpen, ShieldAlert, AlertTriangle, LifeBuoy } from 'lucide-react';
 import firstPageImg from './img/B面.jpg';
 import ceshi from './img/侧视 C面.jpg';
@@ -13,9 +13,12 @@ import fangdian from './img/串口屏/放电.png'
 import mokuai from './img/逻辑图/模块连接图.png'
 import wangluo from './img/逻辑图/网络连接.png'
 
+// Import 300R component
+import ThreeHundredR from './pages/300R';
+
 // Global print styles
 const GlobalStyles = () => (
-  <style jsx global>{`
+  <style dangerouslySetInnerHTML={{ __html: `
     @media print {
       .page-break { page-break-before: always; }
       .page-break:first-child { page-break-before: avoid; }
@@ -27,7 +30,7 @@ const GlobalStyles = () => (
       ul { break-inside: avoid; }
       li { break-inside: avoid; }
     }
-  `}</style>
+  ` }} />
 );
 // --- Types ---
 
@@ -68,7 +71,7 @@ const SectionTitle: React.FC<{ title: string; icon?: React.ReactNode }> = ({ tit
 const SpecRow: React.FC<{ label: string; value: string; isEven: boolean }> = ({ label, value, isEven }) => (
   <div className={`flex border-b border-gray-200 ${isEven ? 'bg-gray-50' : 'bg-white'}`}>
     <div className="w-1/3 p-2 font-semibold text-gray-700 text-sm border-r border-gray-200 flex items-center">{label}</div>
-    <div className="w-2/3 p-2 text-gray-800 text-sm">{value}</div>
+    <div className="w-2/3 p-2 text-gray-800 text-sm whitespace-pre-line">{value}</div>
   </div>
 );
 
@@ -108,7 +111,6 @@ const hardwareSpecs: SpecItem[] = [
   { label: '工作环境', value: 'IP65防护等级, 工作温度 -10°C ~ +55°C' },
   { label: '功能模块', value: '摇杆、球机、单北斗定位、串口屏' },
   { label: '配件', value: '电源线、适配器、无线键盘、球机、手咪' },
-  // { label: '尺寸/重量', value: 'TBD (黑色)' },
 ];
 
 const troubleshootItems = [
@@ -132,25 +134,10 @@ const troubleshootItems = [
 
 // --- Main App Component ---
 
-const App: React.FC = () => {
-  const handlePrint = () => {
-    window.print();
-  };
-
+// JY1560 Content Component
+const JY1560Content: React.FC = () => {
   return (
-    <div className="min-h-screen">
-      <GlobalStyles />
-      {/* Floating Print Button (Hidden in Print Mode) */}
-      <div className="fixed top-6 right-6 z-50 no-print">
-        <button
-          onClick={handlePrint}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-full shadow-lg transition-all font-semibold"
-        >
-          <Printer size={20} />
-          导出 PDF / 打印
-        </button>
-      </div>
-
+    <>
       {/* --- Page 1: Cover & Overview --- */}
       <A4Page className="flex flex-col justify-center text-center" pageNumber={1}>
         <div className="flex-1 flex flex-col justify-center items-center">
@@ -180,10 +167,7 @@ const App: React.FC = () => {
           发布日期: 2025年12月16日
         </div>
       </A4Page>
-  
-  
-   
-   
+
       {/* --- Page 2: Cover & Preface & Safety --- */}
       <A4Page id="preface" pageNumber={2}>
         <div className="flex flex-col h-full">
@@ -193,7 +177,6 @@ const App: React.FC = () => {
             <p className="text-xl text-blue-600 dark:text-blue-400 font-medium">高性能便携应急指挥终端</p>
             <p className="text-gray-400 mt-4 text-sm">用户操作指南 V1.0</p>
           </div>
-
 
           <SectionTitle title="一、 前言" icon={<BookOpen size={24}/>} />
           <div className="text-sm text-black  space-y-4 leading-relaxed">
@@ -207,14 +190,12 @@ const App: React.FC = () => {
             </p>
           </div>
 
-
           <SectionTitle title="二、 注意事项" icon={<ShieldAlert size={24}/>} />
           <div className="grid grid-cols-2 gap-6 text-sm">
             <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg border border-red-100 dark:border-red-900/50">
               <h4 className="font-bold text-red-700 dark:text-red-400 mb-2 flex items-center gap-2">
                 <AlertTriangle size={16}/> 安全禁忌
               </h4>
-              {/* <ul className="list-disc list-inside space-y-1 text-black dark:text-red-300"> */}
               <ul className="list-disc list-inside space-y-1 text-black ">
                 <li>严禁在通电状态下拆卸后盖或插拔内部模块。</li>
                 <li>请务必使用原厂配备的 19V/120W 适配器充电。</li>
@@ -234,8 +215,6 @@ const App: React.FC = () => {
           </div>
           
           <div className="mt-auto border-t pt-4 text-xs text-gray-500">
-            {/* <p><strong>保修说明：</strong> 主机保修 3 年，电池保修 1 年。人为损坏（如跌落碎屏、进水腐蚀）不在保修范围内。</p>
-            <p><strong>售后热线：</strong> 400-888-1560</p> */}
           </div>
         </div>
       </A4Page>
@@ -277,24 +256,15 @@ const App: React.FC = () => {
         <div className="grid grid-cols-1 gap-6">
              <div className="border border-dashed border-gray-400 rounded-lg p-4 bg-gray-50 text-center">
                 <p className="text-gray-500 mb-2 font-mono text-sm">
-                  {/* [请在此处插入背部接口详细示意图] */}
                   <img src={jiekou} alt="背面接口示意图" className="w-full h-full object-contain opacity-80 rounded" />
                 </p>
-
-               
-                {/* <div className="h-40 bg-gray-200 rounded flex items-center justify-center">
-                  <img src={jiekou} alt="背面接口示意图" className="w-full h-full object-contain opacity-80 rounded" />
-                  <span className="text-gray-400">HDMI In/Out, USB 3.0, LAN, Audio Ports Layout</span>
-                </div> */}
              </div>
               <div className="border border-dashed border-gray-400 rounded-lg p-4 bg-gray-50 text-center">
                    <p className="text-gray-500 mb-2 font-mono text-sm">
-                  {/* [请在此处插入背部接口详细示意图] */}
-                  <img src={cmian} alt="背面接口示意图" className="w-full h-full object-contain opacity-80 rounded" />
+                  <img src={cmian} alt="C面接口示意图" className="w-full h-full object-contain opacity-80 rounded" />
                 </p>
               </div>
         </div>
-        {/* 页面剩余部分留空 */}
         <div className="flex-1"></div>
       </A4Page>
 
@@ -303,33 +273,27 @@ const App: React.FC = () => {
         <SectionHeader title="系统模块连接逻辑" icon={<Cpu size={24} />} />
         
         <div className="flex justify-center my-6">
-          
-        <img 
-          src={mokuai} 
-          alt="系统模块连接逻辑图：显示PC主机与摇杆、球机、北斗模块、串口屏、模式按键的连接关系"
-          title="系统模块连接逻辑示意图"
-          className="max-w-full max-h-[300px] object-contain opacity-80 rounded mx-auto"
-          loading="lazy" 
-          decoding="async" 
-        />
-          
+          <img 
+            src={mokuai} 
+            alt="系统模块连接逻辑图" 
+            title="系统模块连接逻辑示意图"
+            className="max-w-full max-h-[300px] object-contain opacity-80 rounded mx-auto"
+            loading="lazy" 
+            decoding="async" 
+          />
         </div>
 
         <SectionHeader title="系统网络连接逻辑" icon={<Router size={24} />} />
         
         <div className="flex justify-center my-4">
-          {/* SVG Diagram: Network Logic */}
-          {/* <svg width="600" height="320" viewBox="0 0 600 320" className="w-full"> */}
-             {/* Router Center */}
-              <img 
-          src={wangluo} 
-          alt="系统网络连接逻辑图"
-          title="系统网络连接逻辑示意图"
-          className="max-w-full max-h-[250px] object-contain opacity-80 rounded mx-auto"
-          loading="lazy" 
-          decoding="async" 
-        />
-          {/* </svg> */}
+          <img 
+            src={wangluo} 
+            alt="系统网络连接逻辑图"
+            title="系统网络连接逻辑示意图"
+            className="max-w-full max-h-[250px] object-contain opacity-80 rounded mx-auto"
+            loading="lazy" 
+            decoding="async" 
+          />
         </div>
         
         <div className="mt-4 bg-blue-50 p-2 rounded border border-blue-100 text-sm text-blue-900">
@@ -374,65 +338,30 @@ const App: React.FC = () => {
                          </tr>
                      </thead>
                      <tbody>
-                       
-                         <tr>
-                             <td className="p-2 border font-bold text-blue-600">5G / 4G</td>
-                             <td className="p-2 border">4G/5G网络</td>
-                             <td className="p-2 border">4G / 5G</td>
+                        <tr>
+                             <td className="p-2 border">5G / 4G</td>
+                             <td className="p-2 border">当前连接的5G或4G网络</td>
+                             <td className="p-2 border">网络切换键</td>
                          </tr>
                          <tr>
-                             <td className="p-2 border font-bold text-blue-600">WIFI</td>
-                             <td className="p-2 border">WIFI</td>
-                             <td className="p-2 border">WIFI</td>
+                             <td className="p-2 border">WiFi</td>
+                             <td className="p-2 border">当前连接的WiFi网络</td>
+                             <td className="p-2 border">WiFi开关</td>
                          </tr>
                          <tr>
-                             <td className="p-2 border font-bold text-blue-600">有线</td>
-                             <td className="p-2 border">WAN网络</td>
-                             <td className="p-2 border">卫星</td>
+                             <td className="p-2 border">Satellite</td>
+                             <td className="p-2 border">卫星网络连接状态</td>
+                             <td className="p-2 border">卫星开关</td>
                          </tr>
                      </tbody>
-                 </table>
-        </div>
-
-        <SectionHeader title="操作指南" icon={<Gamepad2 size={24} />} />
-        <div className="space-y-4 text-gray-700 text-sm flex-shrink-0">
-            <div className="border-l-4 border-blue-500 pl-4 py-1 page-break-inside-avoid">
-                <strong className="text-lg text-gray-900">1. 摇杆控制</strong>
-                <p className="mt-1">
-                    摇杆通过 <span className="font-mono bg-gray-100 px-1">COM1</span> 接口连接。测试时请确认上下左右方向正确，顺时针/逆时针旋转功能正常。
-                </p>
-            </div>
-            
-             <div className="border-l-4 border-blue-500 pl-4 py-1 page-break-inside-avoid">
-                <strong className="text-lg text-gray-900">2. IP地址显示</strong>
-                <p className="mt-1">
-                    系统默认显示 IP未连。连接路由器后，屏幕会自动抓取并显示以下IP：
-                </p>
-                <ul className="list-disc list-inside mt-2 text-gray-600">
-                    <li>WIFI模式：显示无线网卡IP</li>
-                    <li>卫星（有线）/4G/5G模式：显示有线网卡(LAN口)IP</li>
-                </ul>
-            </div>
-
-            <div className="border-l-4 border-blue-500 pl-4 py-4 page-break-inside-avoid">
-                <strong className="text-lg text-gray-900">3. 信号强度阈值</strong>
-                <p className="mt-1">
-                   信号强度图标(Signal)共4格，逻辑如下：
-                </p>
-                <ul className="grid grid-cols-2 gap-2 mt-2 font-mono text-xs bg-gray-50 p-2 rounded text-black dark:text-gray-500 page-break-inside-avoid">
-                    <li>1格: Signal &lt; -105dBm</li>
-                    <li>2格: -105 &le; Signal &lt; -100</li>
-                    <li>3格: -100 &le; Signal &lt; -95</li>
-                    <li>4格: -95 &le; Signal &lt; 0</li>
-                </ul>
-            </div>
+                </table>
         </div>
       </A4Page>
 
       {/* --- Page 7: Troubleshooting --- */}
       <A4Page pageNumber={7}>
         <div id="troubleshoot" className="mt-12">
-          <SectionTitle title="八、 故障排查方向" icon={<LifeBuoy size={24}/>} />
+          <SectionTitle title="七、 故障排查方向" icon={<LifeBuoy size={24}/>} />
           <div className="space-y-3">
             {troubleshootItems.map((item, idx) => (
               <AccordionItem key={idx} title={item.title} content={item.content} />
@@ -443,6 +372,94 @@ const App: React.FC = () => {
           </div>
         </div>
       </A4Page>
+
+      {/* --- Page 8: Optional Items & After-sales --- */}
+      <A4Page pageNumber={8}>
+        <SectionTitle title="八、 选配项" icon={<Settings size={24}/>} />
+        <div className="mb-8">
+            <table className="w-full text-xs text-left border-collapse">
+                     <thead>
+                         <tr className="bg-gray-200">
+                             <th className="p-2 border">功能类别</th>
+                             <th className="p-2 border">选配项</th>
+                             <th className="p-2 border">规格说明</th>
+                             <th className="p-2 border">备注</th>
+                         </tr>
+                     </thead>
+                     <tbody>
+                         <tr>
+                             <td className="p-2 border" rowSpan={2}>网络模块</td>
+                             <td className="p-2 border">卫星通信模块</td>
+                             <td className="p-2 border">支持北斗短报文通信</td>
+                             <td className="p-2 border">需额外配置天线</td>
+                         </tr>
+                         <tr>
+                             <td className="p-2 border">4G/5G扩展模块</td>
+                             <td className="p-2 border">支持双4G或5G+4G组合</td>
+                             <td className="p-2 border">需额外SIM卡</td>
+                         </tr>
+                         <tr>
+                             <td className="p-2 border">存储扩展</td>
+                             <td className="p-2 border">SSD扩展</td>
+                             <td className="p-2 border">支持最高1TB SSD</td>
+                             <td className="p-2 border">需专业人员安装</td>
+                         </tr>
+                     </tbody>
+                </table>
+        </div>
+        
+        <SectionTitle title="九、 售后支持" icon={<ShieldCheck size={24}/>} />
+        <div className="space-y-2 text-sm">
+            <p><strong>保修期限：</strong> 主机保修 3 年，电池保修 1 年。</p>
+            <p><strong>保修范围：</strong> 非人为损坏的硬件故障。</p>
+            <p><strong>售后热线：</strong> 400-888-1560</p>
+            <p><strong>技术支持邮箱：</strong> support@example.com</p>
+            <p><strong>官网：</strong> www.example.com</p>
+        </div>
+      </A4Page>
+    </>
+  );
+};
+
+// Main App Component
+const App: React.FC = () => {
+  const [selectedProduct, setSelectedProduct] = useState('JY1560');
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleProductChange = (product: string) => {
+    setSelectedProduct(product);
+  };
+
+  return (
+    <div className="min-h-screen">
+      <GlobalStyles />
+      {/* Product Selection Dropdown (Hidden in Print Mode) */}
+      <div className="fixed top-6 left-6 z-50 no-print">
+        <select
+          value={selectedProduct}
+          onChange={(e) => handleProductChange(e.target.value)}
+          className="bg-white border border-gray-300 rounded-lg px-4 py-2 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="JY1560">JY1560 便携应急指挥箱</option>
+          <option value="300R">EVAK-300R-1U 三卡聚合路由器</option>
+        </select>
+      </div>
+      {/* Floating Print Button (Hidden in Print Mode) */}
+      <div className="fixed top-6 right-6 z-50 no-print">
+        <button
+          onClick={handlePrint}
+          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-full shadow-lg transition-all font-semibold"
+        >
+          <Printer size={20} />
+          导出 PDF / 打印
+        </button>
+      </div>
+
+      {/* Render the appropriate content based on selected product */}
+      {selectedProduct === 'JY1560' ? <JY1560Content /> : <ThreeHundredR />}
     </div>
   );
 };
