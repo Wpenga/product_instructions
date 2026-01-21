@@ -17,6 +17,8 @@ import wangluo from './img/逻辑图/网络连接.png'
 import ThreeHundredR from './pages/300R';
 // Import EPG-D3000M component
 import EPGD3000M from './pages/EPGD3000M';
+// Import T-1000S-C271 component
+import T1000SC271 from './pages/T-1000S-C271';
 
 // Global print styles
 const GlobalStyles = () => (
@@ -448,6 +450,7 @@ const App: React.FC = () => {
           <option value="JY1560">JY1560 便携应急指挥箱</option>
           <option value="300R">EVAK-300R-1U 三卡聚合路由器</option>
           <option value="EPG-D3000M">EPG-3000M 国产飞腾半加固笔记本</option>
+          <option value="T-1000S-C271">T-1000S 应急通信橇(二代)</option>
         </select>
       </div>
       {/* Floating Print Button (Hidden in Print Mode) */}
@@ -466,8 +469,10 @@ const App: React.FC = () => {
         <JY1560Content />
       ) : selectedProduct === '300R' ? (
         <ThreeHundredR />
-      ) : (
+      ) : selectedProduct === 'EPG-D3000M' ? (
         <EPGD3000M />
+      ) : (
+        <T1000SC271 />
       )}
     </div>
   );
