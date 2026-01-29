@@ -1,5 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense, useCallback } from 'react';
 import { Printer, Cpu, Battery, Monitor, HardDrive, Network, Settings, Gamepad2, ShieldCheck, Router, BookOpen, ShieldAlert, AlertTriangle, LifeBuoy } from 'lucide-react';
+
+// 导入可复用组件
+import A4Page from './components/A4Page';
+import SectionHeader from './components/SectionHeader';
+import SectionTitle from './components/SectionTitle';
+import SpecRow from './components/SpecRow';
+import AccordionItem from './components/AccordionItem';
+import LazyImage from './components/LazyImage';
+import PerformanceMonitor from './components/PerformanceMonitor';
+
+// 图片导入
 import firstPageImg from './img/B面.jpg';
 import ceshi from './img/侧视 C面.jpg';
 import houshi from './img/后视图.jpg';
@@ -20,126 +31,15 @@ import EPGD3000M from './pages/EPGD3000M';
 // Import T-1000S-C271 component
 import T1000SC271 from './pages/T-1000S-C271';
 
-// Global print styles
-const GlobalStyles = () => (
-  <style dangerouslySetInnerHTML={{ __html: `
-    @media print {
-      .page-break { page-break-before: always; }
-      .page-break:first-child { page-break-before: avoid; }
-      .page-break-inside-avoid { page-break-inside: avoid; }
-      .no-print { display: none !important; }
-      body { margin: 0; padding: 0; }
-      div { break-inside: avoid; }
-      table { break-inside: avoid; }
-      ul { break-inside: avoid; }
-      li { break-inside: avoid; }
-    }
-  ` }} />
-);
+// Global print styles are now in styles/globals.css
+
 // --- Types ---
-
-interface SpecItem {
-  label: string;
-  value: string;
-}
-
-// --- Components ---
-
-const A4Page: React.FC<{ children: React.ReactNode; className?: string; pageNumber?: number }> = ({ children, className = '', pageNumber }) => {
-  return (
-    <div className={`w-[210mm] min-h-[297mm] mx-auto bg-white shadow-lg p-[15mm] mb-8 relative flex flex-col print:w-full print:min-h-full print:shadow-none print:m-0 print:mb-0 print:p-[15mm] page-break ${className}`}>
-      {children}
-      {/* Footer for every page */}
-      <div className="absolute bottom-[10mm] left-[15mm] right-[15mm] border-t border-gray-300 pt-2 flex justify-between text-xs text-gray-500">
-        <span>JY1560 便携应急指挥箱</span>
-        <span>产品使用手册 | 第 {pageNumber} 页</span>
-      </div>
-    </div>
-  );
-};
-
-const SectionHeader: React.FC<{ title: string; icon?: React.ReactNode }> = ({ title, icon }) => (
-  <div className="flex items-center gap-2 border-b-2 border-slate-800 pb-2 mb-4 mt-6">
-    {icon && <span className="text-slate-800">{icon}</span>}
-    <h2 className="text-xl font-bold text-slate-900">{title}</h2>
-  </div>
-);
-
-const SectionTitle: React.FC<{ title: string; icon?: React.ReactNode }> = ({ title, icon }) => (
-  <div className="flex items-center gap-2 border-b border-slate-700 pb-1 mb-4 mt-6">
-    {icon && <span className="text-slate-700">{icon}</span>}
-    <h3 className="text-lg font-bold text-slate-800">{title}</h3>
-  </div>
-);
-
-const SpecRow: React.FC<{ label: string; value: string; isEven: boolean }> = ({ label, value, isEven }) => (
-  <div className={`flex border-b border-gray-200 ${isEven ? 'bg-gray-50' : 'bg-white'}`}>
-    <div className="w-1/3 p-2 font-semibold text-gray-700 text-sm border-r border-gray-200 flex items-center">{label}</div>
-    <div className="w-2/3 p-2 text-gray-800 text-sm whitespace-pre-line">{value}</div>
-  </div>
-);
-
-interface AccordionItemProps {
-  title: string;
-  content: string;
-}
-
-const AccordionItem: React.FC<AccordionItemProps> = ({ title, content }) => {
-  return (
-    <div className="border border-gray-200 rounded-lg overflow-hidden">
-      <div className="bg-gray-50 p-3">
-        <h4 className="font-medium text-gray-800">{title}</h4>
-      </div>
-      <div className="p-3 bg-white">
-        <p className="text-sm text-gray-700 whitespace-pre-line">{content}</p>
-      </div>
-    </div>
-  );
-};
-
-// --- Data ---
-
-const hardwareSpecs: SpecItem[] = [
-  { label: 'CPU', value: 'Intel i7-1355U (10核12线程)' },
-  { label: '内存 (RAM)', value: '16GB' },
-  { label: '存储', value: '512G SSD' },
-  { label: '操作系统', value: 'Windows 10 Pro 正版系统' },
-  { label: '显示屏', value: '15.6英寸 FHD (1920×1080), 1000 nits 高亮, 多点电容触控' },
-  { label: '显卡', value: '集成显卡' },
-  { label: '输入设备', value: '外置多功能蓝牙键盘, 2.4G连接' },
-  { label: 'USB接口', value: '2× USB 3.0 Type-A，2× USB 2.0 Type-A' },
-  { label: '显示接口', value: '1× HDMI 输入, 1× HDMI 输出，1× VGA 输出' },
-  { label: '音频接口', value: '1× 手咪航插, 1× 3.5mm 输入, 1× 3.5mm 输出' },
-  { label: '网络接口', value: '1× WAN，1× LAN（调试） , 1× SIM卡(5G), 1× SIM卡槽(4G)' },
-  { label: '供电/电池', value: '120W适配器 (19V), 锂离子电池 14.8V/15000mAh (续航约4小时)' },
-  { label: '工作环境', value: 'IP65防护等级, 工作温度 -10°C ~ +55°C' },
-  { label: '功能模块', value: '摇杆、球机、单北斗定位、串口屏' },
-  { label: '配件', value: '电源线、适配器、无线键盘、球机、手咪' },
-];
-
-const troubleshootItems = [
-  {
-    title: '无法开机 / 黑屏',
-    content: '1. 检查电池电量是否耗尽，连接适配器充电 15 分钟后尝试。\n2. 长按电源键 10 秒强制重启。\n3. 检查屏幕亮度是否被调至最低。'
-  },
-  {
-    title: '系统运行卡顿 / 发热',
-    content: '1. 检查散热出风口是否被遮挡。\n2. 任务管理器查看是否有高占用后台进程。\n3. 确保在适宜温度环境下使用 (-10°C ~ 55°C)。'
-  },
-  {
-    title: '网络连接故障 (WiFi/5G)',
-    content: '1. 检查物理开关/飞行模式是否开启。\n2. 若使用 5G/4G，请确认 SIM 卡插入方向正确且已激活。\n3. 尝试重置网络设置或重启路由器模块。'
-  },
-  {
-    title: '接口无法识别设备',
-    content: '1. 重新插拔设备，确保连接紧固。\n2. 检查设备管理器中驱动是否正常。\n3. 部分大功率 USB 设备可能需要独立供电。'
-  }
-];
+import { SpecItem, hardwareSpecs, troubleshootItems } from './data/specs';
 
 // --- Main App Component ---
 
 // JY1560 Content Component
-const JY1560Content: React.FC = () => {
+const JY1560Content: React.FC = React.memo(() => {
   return (
     <>
       {/* --- Page 1: Cover & Overview --- */}
@@ -150,7 +50,7 @@ const JY1560Content: React.FC = () => {
           
           {/* Product Image Placeholder */}
           <div className="w-[80%] aspect-video bg-gray-100 rounded-lg border-2 border-gray-200 flex items-center justify-center mb-12 overflow-hidden shadow-inner">
-             <img src={firstPageImg} alt="JY1560 Device View" className="w-full h-full object-cover opacity-80" />
+             <LazyImage src={firstPageImg} alt="JY1560 Device View" className="w-full h-full object-cover opacity-80" />
           </div>
 
           <div className="text-left w-full max-w-lg mx-auto">
@@ -236,19 +136,19 @@ const JY1560Content: React.FC = () => {
         <SectionHeader title="产品外观视图" icon={<Monitor size={24} />} />
         <div className="grid grid-cols-2 gap-4 mb-8">
             <div className="aspect-[4/3] bg-gray-50 border border-gray-200 rounded-lg flex flex-col items-center justify-center relative p-2">
-                 <img src={ceshi} className="w-full h-full object-contain opacity-80 rounded" />
+                 <LazyImage src={ceshi} alt="正视图 (储物仓)" className="w-full h-full object-contain opacity-80 rounded" />
                  <span className="absolute bottom-2 bg-white/80 px-2 py-0.5 rounded text-xs font-semibold text-gray-600">正视图 (储物仓)</span>
             </div>
              <div className="aspect-[4/3] bg-gray-50 border border-gray-200 rounded-lg flex flex-col items-center justify-center relative p-2">
-                  <img src={houshi} className="w-full h-full object-contain opacity-80 rounded" />
+                  <LazyImage src={houshi} alt="背视图 (接口)" className="w-full h-full object-contain opacity-80 rounded" />
                   <span className="absolute bottom-2 bg-white/80 px-2 py-0.5 rounded text-xs font-semibold text-gray-600">背视图 (接口)</span>
             </div>
              <div className="aspect-[4/3] bg-gray-50 border border-gray-200 rounded-lg flex flex-col items-center justify-center relative p-2">
-                  <img src={hegaiqian} className="w-full h-full object-contain opacity-80 rounded" />
+                  <LazyImage src={hegaiqian} alt="合盖1" className="w-full h-full object-contain opacity-80 rounded" />
                   <span className="absolute bottom-2 bg-white/80 px-2 py-0.5 rounded text-xs font-semibold text-gray-600">合盖1</span>
             </div>
              <div className="aspect-[4/3] bg-gray-50 border border-gray-200 rounded-lg flex flex-col items-center justify-center relative p-2">
-                  <img src={hegaihou} className="w-full h-full object-contain opacity-80 rounded" />
+                  <LazyImage src={hegaihou} alt="合盖2" className="w-full h-full object-contain opacity-80 rounded" />
                   <span className="absolute bottom-2 bg-white/80 px-2 py-0.5 rounded text-xs font-semibold text-gray-600">合盖2</span>
             </div>
         </div>
@@ -260,12 +160,12 @@ const JY1560Content: React.FC = () => {
         <div className="grid grid-cols-1 gap-6">
              <div className="border border-dashed border-gray-400 rounded-lg p-4 bg-gray-50 text-center">
                 <p className="text-gray-500 mb-2 font-mono text-sm">
-                  <img src={jiekou} alt="背面接口示意图" className="w-full h-full object-contain opacity-80 rounded" />
+                  <LazyImage src={jiekou} alt="背面接口示意图" className="w-full h-full object-contain opacity-80 rounded" />
                 </p>
              </div>
               <div className="border border-dashed border-gray-400 rounded-lg p-4 bg-gray-50 text-center">
                    <p className="text-gray-500 mb-2 font-mono text-sm">
-                  <img src={cmian} alt="C面接口示意图" className="w-full h-full object-contain opacity-80 rounded" />
+                  <LazyImage src={cmian} alt="C面接口示意图" className="w-full h-full object-contain opacity-80 rounded" />
                 </p>
               </div>
         </div>
@@ -277,26 +177,22 @@ const JY1560Content: React.FC = () => {
         <SectionHeader title="系统模块连接逻辑" icon={<Cpu size={24} />} />
         
         <div className="flex justify-center my-6">
-          <img 
+          <LazyImage 
             src={mokuai} 
             alt="系统模块连接逻辑图" 
             title="系统模块连接逻辑示意图"
             className="max-w-full max-h-[300px] object-contain opacity-80 rounded mx-auto"
-            loading="lazy" 
-            decoding="async" 
           />
         </div>
 
         <SectionHeader title="系统网络连接逻辑" icon={<Router size={24} />} />
         
         <div className="flex justify-center my-4">
-          <img 
+          <LazyImage 
             src={wangluo} 
             alt="系统网络连接逻辑图"
             title="系统网络连接逻辑示意图"
             className="max-w-full max-h-[250px] object-contain opacity-80 rounded mx-auto"
-            loading="lazy" 
-            decoding="async" 
           />
         </div>
         
@@ -320,11 +216,11 @@ const JY1560Content: React.FC = () => {
             <p className="text-sm text-gray-600 mb-2">图标分为4格，每格代表25%电量。</p>
             <div className="grid grid-cols-2 gap-4">
                 <div className="bg-gray-100 p-4 rounded-lg flex gap-4 justify-center items-center">
-                    <img src={fangdian} alt="正常放电" className="w-full h-full object-contain opacity-80 rounded" />
+                    <LazyImage src={fangdian} alt="正常放电" className="w-full h-full object-contain opacity-80 rounded" />
                     <div className="text-gray-400 text-xs">← 正常放电</div>
                 </div>
                 <div className="bg-gray-100 p-4 rounded-lg flex gap-4 justify-center items-center">
-                    <img src={chongdian} alt="充电中" className="w-full h-full object-contain opacity-80 rounded" />
+                    <LazyImage src={chongdian} alt="充电中" className="w-full h-full object-contain opacity-80 rounded" />
                     <div className="text-gray-400 text-xs">← 充电状态 (带闪电标)</div>
                 </div>
             </div>
@@ -423,23 +319,24 @@ const JY1560Content: React.FC = () => {
       </A4Page>
     </>
   );
-};
+});
+
+JY1560Content.displayName = 'JY1560Content';
 
 // Main App Component
 const App: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState('JY1560');
 
-  const handlePrint = () => {
+  const handlePrint = useCallback(() => {
     window.print();
-  };
+  }, []);
 
-  const handleProductChange = (product: string) => {
+  const handleProductChange = useCallback((product: string) => {
     setSelectedProduct(product);
-  };
+  }, []);
 
   return (
     <div className="min-h-screen">
-      <GlobalStyles />
       {/* Product Selection Dropdown (Hidden in Print Mode) */}
       <div className="fixed top-6 left-6 z-50 no-print">
         <select
@@ -474,6 +371,9 @@ const App: React.FC = () => {
       ) : (
         <T1000SC271 />
       )}
+      
+      {/* Performance Monitor (only in development) */}
+      {process.env.NODE_ENV === 'development' && <PerformanceMonitor enabled={true} />}
     </div>
   );
 };
